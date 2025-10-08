@@ -7,10 +7,11 @@ function Create (){
     const [name , setName] = useState('')
     const [phone , setPhone] = useState('')
     const [email , setEmail] = useState('')
+    const [bookTitle , setBookTitle] = useState('')
     const navigate = useNavigate();
     const handleSubmit = (event) =>{
         event.preventDefault();
-        axios.post('http://localhost:8081/create' , {name , phone , email})
+        axios.post('http://localhost:8081/create' , {name , phone , email, bookTitle})
         .then(res => {
             navigate('/home');
         }).catch(err => console.log(err));
@@ -37,7 +38,7 @@ function Create (){
                         onChange={e=> setEmail(e.target.value)}/>
                     </div>
                     <button className='btn btn-success me-5'>Add User</button>
-                    <Link to='/home' className='btn btn-warning me-5'>Back</Link>
+                    <Link to='/home' className='btn btn-warning me-5'> Back </Link>
                     <Header/>
                 </form>
             </div>

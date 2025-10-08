@@ -2,33 +2,46 @@ import { useEffect } from "react";
 import axios from 'axios';
 import { useState } from "react";
 import { Link, useNavigate } from 'react-router-dom';
-import Header from "./Header";
 
 
 function Home (){
 
     const [data , setData] = useState([]);
+    const [author , setAuthor] = useState('');
 
-    useEffect(()=>{
-        axios.get('http://localhost:8081/react')
-        .then(res => setData(res.data))
-        .catch(err => console.log(err));
+  useEffect(() => {
+  axios.get('http://localhost:8081/author')
+    .then(res => {
+      console.log('Authors:', res.data); // 👀 Check if authorid exists
+      setData(res.data);
     })
+    .catch(err => console.log(err));
+}, []); // ✅ Add this empty array to run only once on mount
 
     const navigate = useNavigate();
 
-    const handleDelete = (id) => {
-        axios.delete('http://localhost:8081/delete/' + id)
-        .then(res => navigate('/home'))
-        .catch(err => console.log(err));
-    }
+
+
+const handleDelete = (authorid) => {
+  axios.delete(`http://localhost:8081/author/${authorid}`)
+    .then(res => {
+      console.log(res.data);
+      // Re-fetch authors after deletion
+      axios.get('http://localhost:8081/author')
+        .then(res => setData(res.data)) // assuming setData is your state setter
+        .catch(err => console.error('Refresh failed:', err));
+    })
+    .catch(err => console.error('Delete failed:', err));
+};
+
 
     return( 
         <div className="d-flex justify-content-center align-items-center bg-dark vh-100" >
             <div className="bg-white rounded w-50 p-3">
                 <h2>My Crud App</h2>
                 <Link to="/create" className="btn btn-success me-5">Add + </Link>
-                <Header/>
+                <Link to="/bookadd" className="btn btn-success me-5">Book + </Link>
+                <Link to="/booklist" className="btn btn-success me-5">Books </Link>
                 <table className="table">
                 <thead>
                     <tr>
@@ -46,8 +59,10 @@ function Home (){
                             <td>{d.phone}</td>
                             <td>{d.email}</td>
                             <td>
-                                <Link to={`/update/${d.id}`} className="btn btn-sm btn-primary">Update</Link>
-                                <button onClick={e => handleDelete(d.id)} className="btn btn-sm btn-danger">Delete</button>
+                                <Link to={`/update/${d.authorid}`} className="btn btn-sm btn-primary">Update</Link>
+                              <button onClick={() => handleDelete(d.authorid)} className="btn btn-sm btn-danger">
+                                 Delete
+                              </button>
                             </td>
                         </tr>
                     ))}

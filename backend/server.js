@@ -6,32 +6,11 @@ const router = express.Router();
 const app = express();
 app.use(cors());
 app.use(express.json());
+const routes = require('./routes/author');
+const db = require('./db'); //
+app.use('/books', require('./routes/books'));
+app.use('/author', require('./routes/author'));
 
-
-const db = mysql.createConnection({
-    host: "93.127.139.93",
-    user: "developer",
-    password: "Ed@@2025",
-    database: "reactnodecrud",
-     port: 3306,                        // default MySQL port
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
-})
-
-// Test connection
-db.connect((err) => {
-  if (err) {
-    console.error('❌ MySQL connection failed:', err.message);
-  } else {
-    console.log('✅ Connected to MySQL database');
-  }
-});
-
-// Simple route to test Express
-app.get('/', (req, res) => {
-  res.send('Express is working and MySQL is connected!');
-});
 
 
 app.post('/login', (req, res) => {
@@ -54,8 +33,8 @@ app.post('/login', (req, res) => {
 
 
 
-app.get('/react', (req , res)=>{
-    const sql = "SELECT * FROM react";
+app.get('/author', (req , res)=>{
+    const sql = "SELECT * FROM author";
     db.query(sql , (err, data)=> {
         if(err) return res.json(err);
         return res.json(data);
@@ -63,7 +42,7 @@ app.get('/react', (req , res)=>{
 })
 
 app.post('/create' , (req , res)=>{
-    const sql = "INSERT INTO react (`name` , `phone` , `email`) VALUES (?)";
+    const sql = "INSERT INTO author (`name` , `phone` , `email`) VALUES (?)";
     const values = [
         req.body.name,
         req.body.phone,
@@ -75,28 +54,36 @@ db.query(sql, [values], (err, data) => {
 })
 })
 
-app.put('/update/:id' , (req , res)=>{
-    const sql = "UPDATE react set `name` = ? , `phone` = ? , `email` = ? WHERE id=? ";
-    const id = req.params.id;
+app.put('/update/:authorid' , (req , res)=>{
+    const sql = "UPDATE author set `name` = ? , `phone` = ? , `email` = ?  WHERE authorid=? ";
+    const id = req.params.authorid;
     const values = [
         req.body.name,
         req.body.phone,
         req.body.email,
     ]
-db.query(sql, [...values , id], (err, data) => {
+db.query(sql, [...values , authorid], (err, data) => {
     if(err) return res.json(err);
     return res.json("updated");
 })
 })
 
-app.delete('/delete/:id' , (req , res)=>{
-    const sql = "DELETE FROM react WHERE id=? ";
-    const id = req.params.id;
+app.delete('/delete/:authorid' , (req , res)=>{
+    const sql = "DELETE FROM react WHERE authorid=? ";
+    const id = req.params.authorid;
 db.query(sql, [id], (err, data) => {
     if(err) return res.json(err);
     return res.json("deleted");
 })
 })
+
+app.delete('/author/:id', (req, res) => {
+  const sql = "DELETE FROM author WHERE authorid = ?";
+  db.query(sql, [req.params.id], (err, result) => {
+    if (err) return res.status(500).json(err);
+    return res.json({ message: "Author and related books deleted" });
+  });
+});
 
 
 app.post('/users', (req , res)=>{
@@ -110,6 +97,87 @@ app.post('/users', (req , res)=>{
         return res.json(data);
     })
 })
+
+app.post('/users', (req, res) => {
+  const sql = "INSERT INTO users (`username`, `password`) VALUES (?, ?)";
+  const values = [req.body.username, req.body.password];
+
+  db.query(sql, values, (err, data) => {
+    if (err) return res.json(err);
+    return res.json("created");
+  });
+});
+
+
+app.post('/books' , (req , res)=>{
+    const sql = "INSERT INTO books (`authorid` , `booktitle` , `year` ,`genre`) VALUES (?)";
+    const values = [
+        req.body.authorid,
+        req.body.booktitle,
+        req.body.year,
+        req.body.genre,
+    ]
+db.query(sql, [values], (err, data) => {
+    if(err) return res.json(err);
+    return res.json("created");
+})
+})
+
+app.get('/books', (req , res)=>{
+    const sql = "SELECT * FROM books";
+    db.query(sql , (err, data)=> {
+        if(err) return res.json(err);
+        return res.json(data);
+    })
+})
+
+
+
+app.use('/author', require('./routes/author'));
+router.get('/', (req, res) => {
+  db.query('SELECT authorid, name FROM author', (err, results) => {
+    if (err) return res.status(500).json({ error: err });
+    res.json(results);
+  });
+});
+
+app.get('/books/details', (req, res) => {
+  const sql = `
+    SELECT 
+      books.book_id,
+      books.year,
+      authors.authorid,
+      authors.booktitle,
+      users.userid,
+      users.username
+    FROM books
+    JOIN author ON books.authorid = author.authorid
+    JOIN users ON books.userid = users.userid
+  `;
+
+  db.query(sql, (err, data) => {
+    if (err) return res.status(500).json(err);
+    return res.status(200).json(data);
+  });
+});
+
+app.post('/books', (req, res) => {
+  const { authorid, booktitle, year, genre } = req.body;
+
+  // Step 1: Check if author exists
+  db.query('SELECT * FROM author WHERE authorid = ?', [authorid], (err, results) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (results.length === 0) return res.status(400).json({ error: 'Author not found' });
+
+    // Step 2: Insert book
+    const sql = 'INSERT INTO books (authorid, booktitle, year, genre) VALUES (?, ?, ?, ?)';
+    db.query(sql, [authorid, booktitle, year, genre], (err, result) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ book_id: result.insertId });
+    });
+  });
+});
+
 
 app.listen(8081 , ()=>{
     console.log("Listen....");

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 function Login (){
 
@@ -36,7 +37,8 @@ function Login (){
                         <input type="text" placeholder="Password" className='form-control'
                         onChange={e=> setPassword(e.target.value)}/>
                     </div>
-      <button className='btn btn-success' type="submit">Login</button>
+      <button className='btn btn-success me-5' type="submit">Login</button>
+      <Link to='register' className='btn btn-warning'> Register</Link>
     </form>
 
 
